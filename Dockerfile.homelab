@@ -1,0 +1,15 @@
+# Image du homelab : l'image officielle de la même version, avec le seul programme serveur
+# recompilé depuis cette branche (ffmpeg, interface web et réglages inchangés).
+# Se synchroniser : partir du tag de la nouvelle version, y reporter les correctifs de la branche,
+# puis mettre à jour BASE et SERVICE_VERSION ensemble.
+ARG BASE=ghcr.io/mangoleaf/ferrofin:v1.5.3@sha256:aa5d208621c8fffefd131753334dd17528d4a4240adc4a34e62c478876766135
+
+FROM rust:1.99.1-trixie AS build
+WORKDIR /src
+COPY . .
+ARG SERVICE_VERSION=v1.5.3
+ENV FERROFIN_GIT_DESCRIBE=${SERVICE_VERSION}
+RUN CARGO_PROFILE_RELEASE_STRIP=symbols cargo build --locked --release -p ferrofin-server
+
+FROM ${BASE}
+COPY --from=build /src/target/release/ferrofin-server /usr/local/bin/ferrofin-server
