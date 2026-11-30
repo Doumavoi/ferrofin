@@ -9348,6 +9348,9 @@ mod tests {
     #[case("lile", 1)]
     #[case("lîle", 1)]
     #[case("spidermanbrand", 0)]
+    // The provider trims the term for `OriginalTitle` too: "Lawless", next to
+    // "l ile aux chiens".
+    #[case("le ", 2)]
     #[tokio::test]
     async fn a_searched_browse_matches_the_sort_name(#[case] term: &str, #[case] found: usize) {
         let db = test_db().await;
@@ -9364,6 +9367,12 @@ mod tests {
                 "lile aux chiens",
                 "l ile aux chiens",
             ),
+            (
+                0x5B3,
+                "Des hommes sans loi",
+                "des hommes sans loi",
+                "des hommes sans loi",
+            ),
         ] {
             seed_named_item(&db, Uuid::from_u128(id), BaseItemKind::Movie, name).await;
             sqlx::query(
@@ -9376,6 +9385,12 @@ mod tests {
             .await
             .unwrap();
         }
+
+        sqlx::query(r#"UPDATE "BaseItems" SET "OriginalTitle" = 'Lawless' WHERE "Name" = ?1"#)
+            .bind("Des hommes sans loi")
+            .execute(db.writer())
+            .await
+            .unwrap();
 
         let rows = repo(&db)
             .get_item_list(&InternalItemsQuery {

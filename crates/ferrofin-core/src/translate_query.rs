@@ -1732,19 +1732,21 @@ fn append_name_predicates(
 /// (Unicode), where upstream's SQLite `LIKE` folds ASCII case only; that
 /// difference is kept and recorded in the divergence lists.
 ///
-/// `with_sort_name` is v12.4's `SqlSearchProvider`, which an item search goes
-/// through and a by-name list does not: `SortName` also matches, the term put
-/// through the same derivation. It drops `-` and `'`, so "spiderman" finds
-/// "Spider-Man".
-pub(crate) fn push_search_term(qb: &mut QueryBuilder<Sqlite>, term: &str, with_sort_name: bool) {
+/// `item_search` is v12.4's `SqlSearchProvider`, which an item search goes
+/// through and a by-name list does not: the term is trimmed, and `SortName`
+/// also matches, the term put through the same derivation. It drops `-` and
+/// `'`, so "spiderman" finds "Spider-Man". Unlike upstream, `OriginalTitle`
+/// keeps the term's diacritics, so "élodie" still finds "Élodie".
+pub(crate) fn push_search_term(qb: &mut QueryBuilder<Sqlite>, term: &str, item_search: bool) {
+    let raw = if item_search { term.trim() } else { term };
     qb.push(r#" AND (bi."CleanName" LIKE "#)
         .push_bind(format!("%{}%", get_clean_value(term)))
         .push(r#" OR (bi."OriginalTitle" IS NOT NULL AND ferrofin_lower_invariant(bi."OriginalTitle") LIKE "#)
-        .push_bind(format!("%{}%", lower_invariant(term)))
+        .push_bind(format!("%{}%", lower_invariant(raw)))
         .push(")");
     // A term that cleans to nothing already matches every row above.
-    let shape = create_sort_name(&remove_diacritics(term.trim()));
-    if with_sort_name && !shape.trim().is_empty() {
+    let shape = create_sort_name(&remove_diacritics(raw));
+    if item_search && !shape.trim().is_empty() {
         qb.push(r#" OR bi."SortName" LIKE "#)
             .push_bind(format!("%{shape}%"));
     }
