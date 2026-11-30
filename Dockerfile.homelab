@@ -3,13 +3,17 @@
 # Se synchroniser : partir du tag de la nouvelle version, y reporter les correctifs de la branche,
 # puis mettre à jour BASE et SERVICE_VERSION ensemble.
 ARG BASE=ghcr.io/mangoleaf/ferrofin:v1.5.3@sha256:aa5d208621c8fffefd131753334dd17528d4a4240adc4a34e62c478876766135
+ARG SERVICE_VERSION=v1.5.3-homelab-4
 
 FROM rust:1.99.1-trixie AS build
 WORKDIR /src
 COPY . .
-ARG SERVICE_VERSION=v1.5.3-homelab-4
+ARG SERVICE_VERSION
 ENV FERROFIN_GIT_DESCRIBE=${SERVICE_VERSION}
 RUN CARGO_PROFILE_RELEASE_STRIP=symbols cargo build --locked --release -p ferrofin-server
 
 FROM ${BASE}
+# Sans cela, l'étiquette de l'image de base (v1.5.3) serait annoncée.
+ARG SERVICE_VERSION
+ENV SERVICE_VERSION=${SERVICE_VERSION}
 COPY --from=build /src/target/release/ferrofin-server /usr/local/bin/ferrofin-server
