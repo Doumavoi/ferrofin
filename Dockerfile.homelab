@@ -7,7 +7,7 @@ ARG BASE=ghcr.io/mangoleaf/ferrofin:v1.5.3@sha256:aa5d208621c8fffefd131753334dd1
 FROM rust:1.99.1-trixie AS build
 WORKDIR /src
 COPY . .
-ARG SERVICE_VERSION=v1.5.3
+ARG SERVICE_VERSION=v1.5.3-homelab-4
 ENV FERROFIN_GIT_DESCRIBE=${SERVICE_VERSION}
 RUN CARGO_PROFILE_RELEASE_STRIP=symbols cargo build --locked --release -p ferrofin-server
 
